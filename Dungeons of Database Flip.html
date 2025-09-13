@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Concepts Memory Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: rgba(255,255,255,0.2);
+            padding: 15px 25px;
+            border-radius: 15px;
+            color: white;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            width: 100%;
+            height: 180px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            animation: matchPulse 0.6s ease-in-out;
+        }
+
+        @keyframes matchPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .card-front {
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .card-front .category-icon {
+            font-size: 2rem;
+        }
+
+        .card-front .category-name {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Category-specific front colors */
+        .card.basics .card-front {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+
+        .card.problems .card-front {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .card.dbms-advantages .card-front {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .card.bi-benefits .card-front {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        }
+
+        .card.bi-importance .card-front {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .card-back {
+            background: white;
+            color: #333;
+            transform: rotateY(180deg);
+            font-size: 1rem;
+            line-height: 1.4;
+            text-align: center;
+        }
+
+        /* Category-specific colors */
+        .card.basics .card-back {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #333;
+        }
+
+        .card.problems .card-back {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #333;
+        }
+
+        .card.dbms-advantages .card-back {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+        }
+
+        .card.bi-benefits .card-back {
+            background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%);
+            color: #333;
+        }
+
+        .card.bi-importance .card-back {
+            background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+            color: #333;
+        }
+
+        .card-term {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .card-definition {
+            font-size: 0.95rem;
+            line-height: 1.3;
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .victory-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+        }
+
+        .victory-message h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .victory-message p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+
+        .category-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .basics-color {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+
+        .problems-color {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .dbms-color {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .bi-benefits-color {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        }
+
+        .bi-importance-color {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .cards-grid {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 15px;
+            }
+            
+            .card {
+                height: 160px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .game-stats {
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🎯 Database Concepts Memory Game</h1>
+            <p>Match each concept with its correct definition!</p>
+        </div>
+
+        <div class="game-stats">
+            <div class="stat">
+                <span class="stat-value" id="moves">0</span>
+                <span class="stat-label">Moves</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="matches">0</span>
+                <span class="stat-label">Matches</span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="timer">00:00</span>
+                <span class="stat-label">Time</span>
+            </div>
+        </div>
+
+        <div class="category-legend">
+            <div class="legend-item">
+                <div class="legend-color basics-color">📊</div>
+                <span>Database Basics</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color problems-color">⚠️</div>
+                <span>File System Problems</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color dbms-color">✅</div>
+                <span>DBMS Advantages</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color bi-benefits-color">🚀</div>
+                <span>BI Benefits</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color bi-importance-color">🎯</div>
+                <span>BI Importance</span>
+            </div>
+        </div>
+
+        <div class="cards-grid" id="cardsGrid">
+            <!-- Cards will be generated by JavaScript -->
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="shuffleCards()">🔄 New Game</button>
+            <button class="btn" onclick="showAllCards()">👁️ Peek All</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="victory-message" id="victoryMessage">
+        <h2>🎉 Congratulations!</h2>
+        <p>You've mastered all the database concepts!</p>
+        <button class="btn" onclick="startNewGame()">Play Again</button>
+    </div>
+
+    <script>
+        const cardPairs = [
+            // Database Concepts
+            { term: "Data", definition: "Raw facts that are not processed yet.", category: "basics" },
+            { term: "Information", definition: "The result of processing raw facts to reveal their meaning so they can be understood.", category: "basics" },
+            { term: "Database", definition: "A collection of organized data that can be accessed, managed, and updated easily.", category: "basics" },
+            { term: "Database System", definition: "A complete system that includes the database, the DBMS, and the applications that interact with both.", category: "basics" },
+            { term: "DBMS", definition: "A collection of programs that manages the database structure and controls access to the stored data.", category: "basics" },
+            
+            // Problems with File System
+            { term: "Data redundancy", definition: "Storing the same data in multiple places.", category: "problems" },
+            { term: "Extensive programming", definition: "Need for many custom programs to process and manage files.", category: "problems" },
+            { term: "Difficulty of getting quick answers", definition: "Hard to consolidate information quickly across different files, making fast reporting difficult.", category: "problems" },
+            { term: "Structural and data dependence", definition: "Changes to file structure require program updates and can break existing programs.", category: "problems" },
+            { term: "Lengthy development time", definition: "Long time required to develop, test, and modify programs for file-based systems.", category: "problems" },
+            { term: "Lack of security and limited data sharing", definition: "Poor access control and limited sharing between users.", category: "problems" },
+            
+            // DBMS Advantages
+            { term: "Improved data sharing", definition: "Authorized users can quickly and reliably access needed data.", category: "dbms-advantages" },
+            { term: "Improved data security", definition: "Better control and protection of sensitive data through access rules and permissions.", category: "dbms-advantages" },
+            { term: "Better data integration", definition: "Data from different sources can be combined to give a unified view.", category: "dbms-advantages" },
+            { term: "Minimized data inconsistency", definition: "Updates are centralized so data remains consistent across the system.", category: "dbms-advantages" },
+            { term: "Improved data access", definition: "Query tools and interfaces allow fast retrieval of information.", category: "dbms-advantages" },
+            { term: "Improved decision making", definition: "Accurate and timely information supports better business decisions.", category: "dbms-advantages" },
+            { term: "Increased end-user productivity", definition: "Easier access, tools, and automation help users work more efficiently.", category: "dbms-advantages" },
+            
+            // BI Benefits
+            { term: "Fast processing and analysis", definition: "Enable real-time analytics for quick response to market changes.", category: "bi-benefits" },
+            { term: "Enhance security and access control", definition: "Protects sensitive business data through authentication and authorization.", category: "bi-benefits" },
+            { term: "Scalability", definition: "Supports growing data needs as businesses expand.", category: "bi-benefits" },
+            { term: "Improved data quality", definition: "Ensures data accuracy and consistency for reliable decision-making.", category: "bi-benefits" },
+            { term: "Integration with various tools", definition: "Connects with analytics software, AI models, and visualization tools.", category: "bi-benefits" },
+            
+            // BI Importance
+            { term: "Decision Making", definition: "Provides accurate, timely, and actionable insights to support better organizational decisions.", category: "bi-importance" },
+            { term: "Opinion Mining", definition: "Analyzes user or customer opinions from data sources to understand preferences and perceptions.", category: "bi-importance" },
+            { term: "Sentiment Analysis", definition: "Identifies and evaluates the emotional tone in customer feedback, reviews, or social media posts.", category: "bi-importance" },
+            { term: "Competitive Advantage", definition: "Helps organizations stay ahead of competitors by identifying opportunities and threats early.", category: "bi-importance" },
+            { term: "Artificial Intelligence (AI) & Machine Learning", definition: "Uses advanced AI/ML techniques to discover patterns, automate processes, and predict trends.", category: "bi-importance" }
+        ];
+
+        let gameCards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let startTime = null;
+        let timerInterval = null;
+
+        function createCards() {
+            gameCards = [];
+            
+            // Create pairs - each concept gets two cards (term and definition)
+            cardPairs.forEach((pair, index) => {
+                // Term card
+                gameCards.push({
+                    id: `term-${index}`,
+                    content: pair.term,
+                    type: 'term',
+                    pairId: index,
+                    category: pair.category,
+                    isFlipped: false,
+                    isMatched: false
+                });
+                
+                // Definition card
+                gameCards.push({
+                    id: `def-${index}`,
+                    content: pair.definition,
+                    type: 'definition',
+                    pairId: index,
+                    category: pair.category,
+                    isFlipped: false,
+                    isMatched: false
+                });
+            });
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function renderCards() {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = '';
+            
+            gameCards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = `card ${card.category}`;
+                cardElement.dataset.cardId = card.id;
+                
+                if (card.isFlipped) cardElement.classList.add('flipped');
+                if (card.isMatched) cardElement.classList.add('matched');
+                
+                const categoryIcons = {
+                    'basics': '📊',
+                    'problems': '⚠️',
+                    'dbms-advantages': '✅',
+                    'bi-benefits': '🚀',
+                    'bi-importance': '🎯'
+                };
+
+                const categoryNames = {
+                    'basics': 'Database Basics',
+                    'problems': 'File Problems',
+                    'dbms-advantages': 'DBMS Advantages',
+                    'bi-benefits': 'BI Benefits',
+                    'bi-importance': 'BI Importance'
+                };
+
+                cardElement.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-front">
+                            <div class="category-icon">${categoryIcons[card.category]}</div>
+                            <div class="category-name">${categoryNames[card.category]}</div>
+                        </div>
+                        <div class="card-back">
+                            ${card.type === 'term' ? 
+                                `<div class="card-term">${card.content}</div>` : 
+                                `<div class="card-definition">${card.content}</div>`
+                            }
+                        </div>
+                    </div>
+                `;
+                
+                cardElement.addEventListener('click', () => flipCard(card.id));
+                grid.appendChild(cardElement);
+            });
+        }
+
+        function flipCard(cardId) {
+            const card = gameCards.find(c => c.id === cardId);
+            
+            if (card.isFlipped || card.isMatched || flippedCards.length >= 2) {
+                return;
+            }
+            
+            card.isFlipped = true;
+            flippedCards.push(card);
+            
+            const cardElement = document.querySelector(`[data-card-id="${cardId}"]`);
+            cardElement.classList.add('flipped');
+            
+            if (flippedCards.length === 2) {
+                moves++;
+                document.getElementById('moves').textContent = moves;
+                
+                setTimeout(() => {
+                    checkMatch();
+                }, 1000);
+            }
+            
+            if (startTime === null) {
+                startTimer();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            
+            if (card1.pairId === card2.pairId && card1.type !== card2.type) {
+                // Match found!
+                card1.isMatched = true;
+                card2.isMatched = true;
+                
+                const element1 = document.querySelector(`[data-card-id="${card1.id}"]`);
+                const element2 = document.querySelector(`[data-card-id="${card2.id}"]`);
+                
+                element1.classList.add('matched');
+                element2.classList.add('matched');
+                
+                matchedPairs++;
+                document.getElementById('matches').textContent = matchedPairs;
+                
+                if (matchedPairs === cardPairs.length) {
+                    setTimeout(() => {
+                        showVictory();
+                    }, 500);
+                }
+            } else {
+                // No match - flip back
+                card1.isFlipped = false;
+                card2.isFlipped = false;
+                
+                const element1 = document.querySelector(`[data-card-id="${card1.id}"]`);
+                const element2 = document.querySelector(`[data-card-id="${card2.id}"]`);
+                
+                element1.classList.remove('flipped');
+                element2.classList.remove('flipped');
+            }
+            
+            flippedCards = [];
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        function showVictory() {
+            clearInterval(timerInterval);
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('victoryMessage').style.display = 'block';
+        }
+
+        function hideVictory() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('victoryMessage').style.display = 'none';
+        }
+
+        function shuffleCards() {
+            createCards();
+            shuffleArray(gameCards);
+            renderCards();
+            resetGame();
+        }
+
+        function resetGame() {
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            startTime = null;
+            
+            document.getElementById('moves').textContent = '0';
+            document.getElementById('matches').textContent = '0';
+            document.getElementById('timer').textContent = '00:00';
+            
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            hideVictory();
+        }
+
+        function startNewGame() {
+            shuffleCards();
+        }
+
+        function showAllCards() {
+            gameCards.forEach(card => {
+                if (!card.isMatched) {
+                    card.isFlipped = true;
+                }
+            });
+            renderCards();
+            
+            setTimeout(() => {
+                gameCards.forEach(card => {
+                    if (!card.isMatched) {
+                        card.isFlipped = false;
+                    }
+                });
+                renderCards();
+            }, 3000);
+        }
+
+        // Initialize game
+        shuffleCards();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97e4e5458446a858',t:'MTc1NzczNzY4My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
